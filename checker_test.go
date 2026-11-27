@@ -92,6 +92,30 @@ func TestCheck_InvalidURL(t *testing.T) {
 	}
 }
 
+func TestCheckAll_CancelledNotRecorded(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	c, err := NewChecker(WithTarget("test", ts.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	c.checkAll(ctx)
+
+	results, err := c.Results()
+	if err != nil {
+		t.Fatalf("Results: %v", err)
+	}
+	if len(results) != 0 {
+		t.Errorf("results = %d, want 0", len(results))
+	}
+}
+
 func TestReady_DefaultFalse(t *testing.T) {
 	c, _ := NewChecker(WithTarget("test", "http://example.com"))
 	if c.Ready() {

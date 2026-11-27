@@ -107,6 +107,10 @@ func (c *Checker) checkAll(ctx context.Context) {
 			defer wg.Done()
 			result := c.check(ctx, t)
 
+			if ctx.Err() != nil {
+				return
+			}
+
 			if err := c.store.Set(ctx, t.Name, result); err != nil {
 				c.logger.Warn("failed to store result", "target", t.Name, "error", err)
 			}
