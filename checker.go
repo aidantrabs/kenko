@@ -47,10 +47,14 @@ func NewChecker(opts ...Option) (*Checker, error) {
 	}
 
 	client := o.client
-	if client == nil {
-		client = &http.Client{}
+	switch {
+	case client == nil:
+		client = &http.Client{Timeout: o.timeout}
+	case o.timeoutSet:
+		clone := *client
+		clone.Timeout = o.timeout
+		client = &clone
 	}
-	client.Timeout = o.timeout
 
 	return &Checker{
 		client:   client,

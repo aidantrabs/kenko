@@ -17,6 +17,8 @@ type options struct {
 	metrics  MetricsReporter
 	logger   *slog.Logger
 	client   *http.Client
+
+	timeoutSet bool
 }
 
 func defaults() *options {
@@ -41,7 +43,10 @@ func WithInterval(d time.Duration) Option {
 
 // WithTimeout sets the HTTP request timeout per check (default 5s).
 func WithTimeout(d time.Duration) Option {
-	return func(o *options) { o.timeout = d }
+	return func(o *options) {
+		o.timeout = d
+		o.timeoutSet = true
+	}
 }
 
 // WithStore sets the result store (default MemoryStore).
@@ -60,6 +65,7 @@ func WithLogger(l *slog.Logger) Option {
 }
 
 // WithHTTPClient sets a custom HTTP client for health checks.
+// The client keeps its own Timeout unless WithTimeout is also given.
 func WithHTTPClient(c *http.Client) Option {
 	return func(o *options) { o.client = c }
 }

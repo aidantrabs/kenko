@@ -115,6 +115,33 @@ func TestNewChecker_InvalidInterval(t *testing.T) {
 	}
 }
 
+func TestNewChecker_KeepsClientTimeout(t *testing.T) {
+	client := &http.Client{Timeout: 30 * time.Second}
+
+	c, err := NewChecker(WithTarget("test", "http://example.com"), WithHTTPClient(client))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.client.Timeout != 30*time.Second {
+		t.Errorf("timeout = %s, want 30s", c.client.Timeout)
+	}
+
+	c, err = NewChecker(
+		WithTarget("test", "http://example.com"),
+		WithHTTPClient(client),
+		WithTimeout(2*time.Second),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.client.Timeout != 2*time.Second {
+		t.Errorf("timeout = %s, want 2s", c.client.Timeout)
+	}
+	if client.Timeout != 30*time.Second {
+		t.Errorf("caller client timeout = %s, want 30s", client.Timeout)
+	}
+}
+
 func TestNewChecker_DefaultStore(t *testing.T) {
 	c, err := NewChecker(WithTarget("test", "http://example.com"))
 	if err != nil {
