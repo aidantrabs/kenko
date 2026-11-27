@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestCheck_Healthy(t *testing.T) {
@@ -102,6 +103,15 @@ func TestNewChecker_NoTargets(t *testing.T) {
 	_, err := NewChecker()
 	if err == nil {
 		t.Fatal("expected error for no targets")
+	}
+}
+
+func TestNewChecker_InvalidInterval(t *testing.T) {
+	for _, d := range []time.Duration{0, -time.Second} {
+		_, err := NewChecker(WithTarget("test", "http://example.com"), WithInterval(d))
+		if err == nil {
+			t.Errorf("interval %s: expected error", d)
+		}
 	}
 }
 

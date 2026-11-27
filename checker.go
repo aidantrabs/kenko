@@ -38,6 +38,10 @@ func NewChecker(opts ...Option) (*Checker, error) {
 		return nil, fmt.Errorf("kenko: at least one target is required")
 	}
 
+	if o.interval <= 0 {
+		return nil, fmt.Errorf("kenko: interval must be positive, got %s", o.interval)
+	}
+
 	if o.store == nil {
 		o.store = NewMemoryStore()
 	}
