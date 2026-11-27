@@ -13,7 +13,7 @@ import (
 func ExampleNew() {
 	k, err := kenko.New(
 		kenko.WithTarget("google", "https://google.com"),
-		kenko.WithInterval(10 * time.Second),
+		kenko.WithInterval(10*time.Second),
 	)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func ExampleKenko_RegisterHandlers() {
 func ExampleNewChecker() {
 	c, err := kenko.NewChecker(
 		kenko.WithTarget("api", "https://api.example.com/health"),
-		kenko.WithInterval(15 * time.Second),
-		kenko.WithTimeout(3 * time.Second),
+		kenko.WithInterval(15*time.Second),
+		kenko.WithTimeout(3*time.Second),
 	)
 	if err != nil {
 		panic(err)
