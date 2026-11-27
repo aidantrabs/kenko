@@ -168,4 +168,3 @@ targets:
 		t.Errorf("redis_addr = %q, want empty", cfg.RedisAddr)
 	}
 }
-
