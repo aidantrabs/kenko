@@ -142,7 +142,7 @@ func (c *Checker) check(ctx context.Context, target Target) Result {
 	if err != nil {
 		return errResult(target, start, fmt.Sprintf("request failed: %v", err))
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	status := StatusHealthy
 	if resp.StatusCode >= 400 {
