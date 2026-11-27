@@ -1,6 +1,8 @@
 package prommetrics
 
 import (
+	"errors"
+
 	"github.com/aidantrabs/kenko"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -29,6 +31,7 @@ type Reporter struct {
 }
 
 // New creates a Reporter and registers its metrics with Prometheus.
+// Metrics already registered by an earlier Reporter are reused.
 func New(opts ...Option) *Reporter {
 	r := &Reporter{
 		registerer: prometheus.DefaultRegisterer,
@@ -37,28 +40,41 @@ func New(opts ...Option) *Reporter {
 		opt(r)
 	}
 
-	r.checkDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+	r.checkDuration = register(r.registerer, prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Namespace: r.namespace,
 		Name:      "kenko_check_duration_seconds",
 		Help:      "duration of health checks",
 		Buckets:   []float64{0.05, 0.1, 0.25, 0.5, 1, 2.5, 5},
-	}, []string{"target"})
+	}, []string{"target"}))
 
-	r.checkTotal = prometheus.NewCounterVec(prometheus.CounterOpts{
+	r.checkTotal = register(r.registerer, prometheus.NewCounterVec(prometheus.CounterOpts{
 		Namespace: r.namespace,
 		Name:      "kenko_check_total",
 		Help:      "total number of health checks",
-	}, []string{"target", "status"})
+	}, []string{"target", "status"}))
 
-	r.targetUp = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+	r.targetUp = register(r.registerer, prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Namespace: r.namespace,
 		Name:      "kenko_target_up",
 		Help:      "whether a target is healthy (1) or not (0)",
-	}, []string{"target"})
-
-	r.registerer.MustRegister(r.checkDuration, r.checkTotal, r.targetUp)
+	}, []string{"target"}))
 
 	return r
+}
+
+func register[C prometheus.Collector](reg prometheus.Registerer, c C) C {
+	err := reg.Register(c)
+	if err == nil {
+		return c
+	}
+
+	var are prometheus.AlreadyRegisteredError
+	if errors.As(err, &are) {
+		if existing, ok := are.ExistingCollector.(C); ok {
+			return existing
+		}
+	}
+	panic(err)
 }
 
 // ReportCheck records the result of a health check as Prometheus metrics.

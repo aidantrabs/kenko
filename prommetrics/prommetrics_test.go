@@ -64,6 +64,30 @@ func TestReportCheck_Unhealthy(t *testing.T) {
 	}
 }
 
+func TestNew_SameRegistryTwice(t *testing.T) {
+	reg := prometheus.NewPedanticRegistry()
+	first := New(WithRegistry(reg))
+	second := New(WithRegistry(reg))
+
+	first.ReportCheck("api", kenko.StatusHealthy, 0.1)
+	second.ReportCheck("api", kenko.StatusHealthy, 0.1)
+
+	families, err := reg.Gather()
+	if err != nil {
+		t.Fatalf("gather: %v", err)
+	}
+
+	for _, f := range families {
+		if f.GetName() == "kenko_check_total" {
+			if got := f.GetMetric()[0].GetCounter().GetValue(); got != 2 {
+				t.Errorf("check_total = %v, want 2", got)
+			}
+			return
+		}
+	}
+	t.Error("kenko_check_total metric not found")
+}
+
 func TestNew_WithNamespace(t *testing.T) {
 	reg := prometheus.NewPedanticRegistry()
 	r := New(WithRegistry(reg), WithNamespace("myapp"))
