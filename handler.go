@@ -67,7 +67,10 @@ func HandleReady(checker *Checker) http.HandlerFunc {
 // HandleStatus returns an HTTP handler that reports per-target check results.
 func HandleStatus(checker *Checker) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		results, err := checker.Results()
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+
+		results, err := checker.store.GetAll(ctx)
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to retrieve results"})
 			return

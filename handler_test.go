@@ -111,6 +111,32 @@ func TestHandleStatus_JSON(t *testing.T) {
 	}
 }
 
+func TestHandleStatus_RequestCancelled(t *testing.T) {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	c := newCheckerFromFields(&blockingStore{MemoryStore: NewMemoryStore()}, logger)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	req := httptest.NewRequest(http.MethodGet, "/status", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+
+	HandleStatus(c)(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+}
+
+type blockingStore struct {
+	*MemoryStore
+}
+
+func (b *blockingStore) GetAll(ctx context.Context) (map[string]Result, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
 type mockHealthStore struct {
 	*MemoryStore
 	pingErr error
