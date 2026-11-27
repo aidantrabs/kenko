@@ -19,6 +19,7 @@ func ExampleNew() {
 		panic(err)
 	}
 
+	// Ready is false until Run completes its first check cycle
 	fmt.Println(k.Checker().Ready())
 	// Output: false
 }
@@ -30,6 +31,12 @@ func ExampleKenko_RegisterHandlers() {
 	if err != nil {
 		panic(err)
 	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// /ready returns 503 until Run completes its first check cycle
+	go k.Run(ctx)
 
 	mux := http.NewServeMux()
 	k.RegisterHandlers(mux)
@@ -46,6 +53,7 @@ func ExampleNewChecker() {
 		panic(err)
 	}
 
+	// Ready is false until Run completes its first check cycle
 	fmt.Println(c.Ready())
 	// Output: false
 }
