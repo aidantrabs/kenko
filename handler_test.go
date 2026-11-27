@@ -111,6 +111,35 @@ func TestHandleStatus_JSON(t *testing.T) {
 	}
 }
 
+func TestHandleStatus_SortedByName(t *testing.T) {
+	c := testChecker()
+
+	names := []string{"web", "api", "db", "cache", "auth"}
+	for _, name := range names {
+		_ = c.store.Set(context.Background(), name, Result{Target: name})
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/status", nil)
+	rec := httptest.NewRecorder()
+
+	HandleStatus(c)(rec, req)
+
+	var resp statusResponse
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode error: %v", err)
+	}
+
+	want := []string{"api", "auth", "cache", "db", "web"}
+	if len(resp.Targets) != len(want) {
+		t.Fatalf("targets = %d, want %d", len(resp.Targets), len(want))
+	}
+	for i, name := range want {
+		if resp.Targets[i].Name != name {
+			t.Errorf("targets[%d] = %q, want %q", i, resp.Targets[i].Name, name)
+		}
+	}
+}
+
 func TestHandleStatus_RequestCancelled(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	c := newCheckerFromFields(&blockingStore{MemoryStore: NewMemoryStore()}, logger)

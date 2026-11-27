@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -91,6 +93,10 @@ func HandleStatus(checker *Checker) http.HandlerFunc {
 				CheckedAt:  r.CheckedAt.Format(time.RFC3339),
 			})
 		}
+
+		slices.SortFunc(resp.Targets, func(a, b targetResult) int {
+			return strings.Compare(a.Name, b.Name)
+		})
 
 		writeJSON(w, http.StatusOK, resp)
 	}
