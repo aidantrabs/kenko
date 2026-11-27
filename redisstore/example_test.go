@@ -1,8 +1,9 @@
 package redisstore_test
 
 import (
-	"fmt"
+	"context"
 
+	"github.com/aidantrabs/kenko"
 	"github.com/aidantrabs/kenko/redisstore"
 )
 
@@ -11,7 +12,19 @@ func ExampleNew() {
 		redisstore.WithPassword("secret"),
 		redisstore.WithKeyPrefix("myapp:health"),
 	)
+	defer func() { _ = store.Client().Close() }()
 
-	fmt.Println(store != nil)
-	// Output: true
+	k, err := kenko.New(
+		kenko.WithTarget("api", "https://api.example.com/health"),
+		kenko.WithStore(store),
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// check results are written to the "myapp:health" hash in Redis
+	go k.Run(ctx)
 }
