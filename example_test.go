@@ -60,20 +60,29 @@ func ExampleNewChecker() {
 
 func ExampleNewMemoryStore() {
 	store := kenko.NewMemoryStore()
-	_ = store.Set(context.Background(), "api", kenko.Result{
+	err := store.Set(context.Background(), "api", kenko.Result{
 		Target: "api",
 		Status: kenko.StatusHealthy,
 	})
+	if err != nil {
+		panic(err)
+	}
 
-	results, _ := store.GetAll(context.Background())
+	results, err := store.GetAll(context.Background())
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println(results["api"].Status)
 	// Output: healthy
 }
 
 func ExampleHandleHealth() {
-	checker, _ := kenko.NewChecker(
+	checker, err := kenko.NewChecker(
 		kenko.WithTarget("example", "https://example.com"),
 	)
+	if err != nil {
+		panic(err)
+	}
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/health", nil)
@@ -87,9 +96,12 @@ func ExampleHandleHealth() {
 }
 
 func ExampleHandleReady() {
-	checker, _ := kenko.NewChecker(
+	checker, err := kenko.NewChecker(
 		kenko.WithTarget("example", "https://example.com"),
 	)
+	if err != nil {
+		panic(err)
+	}
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/ready", nil)
@@ -103,9 +115,12 @@ func ExampleHandleReady() {
 }
 
 func ExampleHandleStatus() {
-	checker, _ := kenko.NewChecker(
+	checker, err := kenko.NewChecker(
 		kenko.WithTarget("example", "https://example.com"),
 	)
+	if err != nil {
+		panic(err)
+	}
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/status", nil)
